@@ -63,6 +63,7 @@ def process_duplicate_files(input_file, output_file, summary_output_file):
 
 if __name__ == "__main__":
     input_file = "duplicate_files.tsv"
-    output_file = f"{datetime.now().strftime('%Y%m%d')}-dropbox-duplicates-formatted.txt"
-    summary_output_file = f"{datetime.now().strftime('%Y%m%d')}-dropbox-duplicates-formatted-summary.txt"
+    date_prefix = datetime.now().strftime('%Y%m%d')
+    output_file = f"{date_prefix}-dropbox-duplicates-formatted.txt"
+    summary_output_file = f"{date_prefix}-dropbox-duplicates-formatted-summary.txt"
     process_duplicate_files(input_file, output_file, summary_output_file)

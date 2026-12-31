@@ -1,4 +1,6 @@
 import csv
+import datetime
+import runpy
 
 from pathlib import Path
 
@@ -19,6 +21,31 @@ REPORT_SIZE = 512
 def folder_line(folder, file_size, copies):
     # Every folder in the example holds one duplicated file, so its line counts that file once.
     return f"{folder}§1§{copies}§{file_size / GIB} GB§{copies * file_size / GIB} GB"
+
+
+def test_reformat_cli_uses_one_date_for_both_reports(tmp_path, monkeypatch):
+    times = iter((datetime.datetime(2026, 12, 31, 23, 59, 59),
+                  datetime.datetime(2027, 1, 1, 0, 0, 0)))
+    calls = []
+
+    class CrossingMidnight(datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            calls.append(1)
+            return next(times)
+
+    (tmp_path / "duplicate_files.tsv").write_bytes(
+        (EXAMPLES / "duplicate_files.tsv").read_bytes()
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(datetime, "datetime", CrossingMidnight)
+
+    runpy.run_path(str(ROOT / "reformat.py"), run_name="__main__")
+
+    assert (tmp_path / "20261231-dropbox-duplicates-formatted.txt").is_file()
+    assert (tmp_path / "20261231-dropbox-duplicates-formatted-summary.txt").is_file()
+    assert not (tmp_path / "20270101-dropbox-duplicates-formatted-summary.txt").exists()
+    assert len(calls) == 1
 
 
 def test_invalid_size_preserves_existing_reports(tmp_path):
